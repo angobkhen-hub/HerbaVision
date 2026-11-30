@@ -42,8 +42,7 @@ class _UploadScreenState extends State<UploadScreen> {
 
   Uint8List? _imageBytes;
   String _filename = 'leaf.jpg';
-  int? _sizeKb; // size of the photo being uploaded (shown for testing)
-  double? _pickSeconds; // time spent picking and shrinking the photo (testing)
+  int? _sizeKb; // size of the photo being uploaded (shown under the preview)
   bool _loading = false;
   bool _notFound = false; // true after the backend says "plant not found"
   String? _error;
@@ -114,7 +113,6 @@ class _UploadScreenState extends State<UploadScreen> {
     try {
       // Small photos upload much faster on a phone. The model resizes the
       // image anyway, so accuracy stays about the same.
-      final sw = Stopwatch()..start();
       final picked = await _picker.pickImage(
         source: source,
         maxWidth: 1600,
@@ -124,7 +122,6 @@ class _UploadScreenState extends State<UploadScreen> {
       if (picked == null) return; // user cancelled
 
       final bytes = await picked.readAsBytes();
-      _pickSeconds = sw.elapsedMilliseconds / 1000;
       if (!mounted) return;
 
       setState(() {
@@ -151,23 +148,12 @@ class _UploadScreenState extends State<UploadScreen> {
     });
 
     try {
-      final sw = Stopwatch()..start();
       final HerbScan scan = await _recognitionService.identifyLeaf(
         _imageBytes!,
         filename: _filename,
       );
-      final recognizeSeconds = sw.elapsedMilliseconds / 1000;
       if (!mounted) return;
       setState(() => _loading = false);
-      // Timing message (stays visible after this screen closes). Remove this
-      // block once you are done testing.
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-        duration: const Duration(seconds: 10),
-        content: Text(
-          'Pick/resize: ${_pickSeconds?.toStringAsFixed(1)}s  ·  '
-          'Recognize: ${recognizeSeconds.toStringAsFixed(1)}s',
-        ),
-      ));
       // Send back the photo together with the result so the dashboard can
       // show it in the result dialog.
       Navigator.of(context).pop(UploadResult(scan, _imageBytes!));
@@ -203,6 +189,37 @@ class _UploadScreenState extends State<UploadScreen> {
             child: Text(
               text,
               style: TextStyle(fontSize: 14.5, color: AppColors.textMuted),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// Short photo advice shown before the first photo is chosen.
+  Widget _photoHint() {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      decoration: BoxDecoration(
+        color: AppColors.bgAccent,
+        borderRadius: BorderRadius.circular(14),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(Icons.tips_and_updates_outlined,
+              size: 18, color: AppColors.textAccent),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              'For best results: one leaf filling the frame, a plain '
+              'background, even light, and a steady camera.',
+              style: TextStyle(
+                fontSize: 13.5,
+                height: 1.4,
+                color: AppColors.textSecondary,
+              ),
             ),
           ),
         ],
@@ -428,6 +445,10 @@ class _UploadScreenState extends State<UploadScreen> {
           textAlign: TextAlign.center,
           style: TextStyle(fontSize: 14.5, color: AppColors.textMuted),
         ),
+        if (_imageBytes == null) ...[
+          const SizedBox(height: 14),
+          _photoHint(),
+        ],
       ],
     );
   }

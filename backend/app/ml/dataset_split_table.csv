@@ -1,9 +1,9 @@
 Class,Training,Validation,Test,Total
-Annona muricata,206,16,18,240
-Blumea balsamifera,301,36,40,377
+Annona muricata,264,26,18,308
+Blumea balsamifera,377,46,40,463
 Caladium bicolor,209,46,43,298
 Dieffenbachia seguine,207,44,44,295
 Dracaena reflexa,202,43,43,288
-Hyptis capitata,171,37,36,244
+Hyptis capitata,216,47,36,299
 Other,1343,358,216,1917
-Total,2639,580,440,3659
+Total,2818,610,440,3868
