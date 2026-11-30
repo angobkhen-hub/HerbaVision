@@ -61,7 +61,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
   List<int> _weeklyActivity = List.filled(7, 0);
 
   // ---------------------------------------------------------------------
-  // LOGIC (unchanged)
+  // LOGIC
   // ---------------------------------------------------------------------
 
   @override
@@ -117,6 +117,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
           name: s['plant_name'] as String,
           latinName: (s['latin_name'] as String?) ?? '',
           confidence: confidence,
+          imageUrl: ApiService.scanImageUrl(s['image_path'] as String?),
         );
       }).toList();
 
@@ -197,13 +198,22 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
     if (authState.isLoggedIn && authState.token != null) {
       try {
-        await ApiService.createScan(
+        final created = await ApiService.createScan(
           token: authState.token!,
           plantName: result.name,
           latinName: result.latinName,
           confidence: result.confidence.toDouble(),
         );
         note = 'Saved to your scan history.';
+
+        // Attach the leaf photo. If this fails, the scan is still saved.
+        try {
+          await ApiService.uploadScanImage(
+            token: authState.token!,
+            scanId: created['id'] as int,
+            bytes: upload.imageBytes,
+          );
+        } catch (_) {}
       } catch (_) {
         note = "Identified, but the scan couldn't be saved. Please try again.";
       }
@@ -374,6 +384,35 @@ class _DashboardScreenState extends State<DashboardScreen> {
           return Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              // Herbal banner: same spot and shape as the non-herbal one.
+              Container(
+                width: double.infinity,
+                padding: EdgeInsets.all(wide ? 18 : 14),
+                decoration: BoxDecoration(
+                  color: AppColors.textSuccess.withOpacity(0.10),
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(
+                      color: AppColors.textSuccess.withOpacity(0.25)),
+                ),
+                child: Row(
+                  children: [
+                    Icon(Icons.eco,
+                        size: wide ? 26 : 22, color: AppColors.textSuccess),
+                    SizedBox(width: 12),
+                    Expanded(
+                      child: Text(
+                        'This leaf is herbal.',
+                        style: TextStyle(
+                          fontSize: wide ? 18 : 16,
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.textPrimary,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              SizedBox(height: wide ? 18 : 14),
               Row(
                 children: [
                   Icon(Icons.verified_outlined,
@@ -892,6 +931,45 @@ class _SidebarContent extends StatelessWidget {
     required this.onSelect,
   });
 
+  Future<void> _confirmLogout(BuildContext context) async {
+    final auth = context.read<AuthState>();
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        backgroundColor: AppColors.surface,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        title: Text(
+          auth.isGuest ? 'Leave guest mode?' : 'Log out?',
+          style: TextStyle(
+            fontFamily: 'Sora',
+            fontWeight: FontWeight.w700,
+            color: AppColors.textPrimary,
+          ),
+        ),
+        content: Text(
+          auth.isGuest
+              ? 'You will go back to the home page.'
+              : 'You will need to sign in again to see your scan history.',
+          style: TextStyle(color: AppColors.textSecondary),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: const Text('Cancel'),
+          ),
+          ElevatedButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: Text(auth.isGuest ? 'Leave' : 'Log out'),
+          ),
+        ],
+      ),
+    );
+
+    if (ok == true) {
+      auth.logout(); // <-- change if your AuthState uses a different name
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final authState = context.watch<AuthState>();
@@ -923,12 +1001,6 @@ class _SidebarContent extends StatelessWidget {
                             letterSpacing: -0.5,
                             color: AppColors.textPrimary,
                           ),
-                        ),
-                        const SizedBox(height: 3),
-                        MicroLabel(
-                          'Botanical AI',
-                          color: AppColors.textMuted,
-                          dot: false,
                         ),
                       ],
                     ),
@@ -988,20 +1060,19 @@ class _SidebarContent extends StatelessWidget {
                   ),
                   borderRadius: BorderRadius.circular(16),
                   border: Border.all(
-                    color: AppColors.emerald.withAlpha(AppColors.isDark ? 55 : 40),
+                    color: AppColors.emerald
+                        .withAlpha(AppColors.isDark ? 55 : 40),
                   ),
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const HerbaPill('Vision core online'),
-                    const SizedBox(height: 12),
                     Row(
                       children: [
                         CircleAvatar(
                           radius: 18,
-                          backgroundColor:
-                              AppColors.emerald.withAlpha(AppColors.isDark ? 40 : 28),
+                          backgroundColor: AppColors.emerald
+                              .withAlpha(AppColors.isDark ? 40 : 28),
                           child: Text(
                             initial,
                             style: TextStyle(
@@ -1041,6 +1112,35 @@ class _SidebarContent extends StatelessWidget {
                             ],
                           ),
                         ),
+                        const SizedBox(width: 6),
+                        // Logout button beside the account
+                        Tooltip(
+                          message: authState.isGuest
+                              ? 'Leave guest mode'
+                              : 'Log out',
+                          child: Material(
+                            color: AppColors.danger
+                                .withAlpha(AppColors.isDark ? 28 : 18),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(12),
+                              side: BorderSide(
+                                color: AppColors.danger.withAlpha(70),
+                              ),
+                            ),
+                            child: InkWell(
+                              borderRadius: BorderRadius.circular(12),
+                              onTap: () => _confirmLogout(context),
+                              child: Padding(
+                                padding: const EdgeInsets.all(9),
+                                child: Icon(
+                                  Icons.logout_rounded,
+                                  size: 18,
+                                  color: AppColors.danger,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
                       ],
                     ),
                   ],
@@ -1051,7 +1151,6 @@ class _SidebarContent extends StatelessWidget {
         ),
       ),
     );
-
   }
 }
 
@@ -1408,7 +1507,6 @@ class _HeroBannerState extends State<_HeroBanner>
           spacing: 8,
           runSpacing: 8,
           children: const [
-            HerbaPill('Vision core online'),
             HerbaPill('6 species indexed', icon: Icons.eco_outlined),
             HerbaPill('Real-time', icon: Icons.bolt_rounded),
           ],
@@ -1461,99 +1559,103 @@ class _HeroBannerState extends State<_HeroBanner>
           child: LayoutBuilder(
             builder: (context, constraints) {
               final width = constraints.maxWidth;
-              return AnimatedBuilder(
-                animation: _controller,
-                builder: (context, _) {
-                  final t = _controller.value;
-                  final bob = math.sin(t * math.pi * 2);
-                  return Stack(
-                    children: [
-                      // Aurora glow behind the reticle.
-                      Positioned(
-                        right: -70,
-                        top: -90 + bob * 6,
-                        child: Container(
-                          width: 340,
-                          height: 340,
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            gradient: RadialGradient(
-                              colors: [
-                                AppColors.emerald.withAlpha(60),
-                                AppColors.lime.withAlpha(16),
-                                Colors.transparent,
-                              ],
-                              stops: const [0.0, 0.45, 1.0],
+              // RepaintBoundary: the animation redraws only the banner, not
+              // the whole page, which keeps scrolling and taps smooth.
+              return RepaintBoundary(
+                child: AnimatedBuilder(
+                  animation: _controller,
+                  builder: (context, _) {
+                    final t = _controller.value;
+                    final bob = math.sin(t * math.pi * 2);
+                    return Stack(
+                      children: [
+                        // Aurora glow behind the reticle.
+                        Positioned(
+                          right: -70,
+                          top: -90 + bob * 6,
+                          child: Container(
+                            width: 340,
+                            height: 340,
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              gradient: RadialGradient(
+                                colors: [
+                                  AppColors.emerald.withAlpha(60),
+                                  AppColors.lime.withAlpha(16),
+                                  Colors.transparent,
+                                ],
+                                stops: const [0.0, 0.45, 1.0],
+                              ),
                             ),
                           ),
                         ),
-                      ),
-                      // Technical reticle.
-                      Positioned(
-                        right: wide ? 36 : -58,
-                        top: wide ? null : -42,
-                        bottom: wide ? 12 : null,
-                        child: Opacity(
-                          opacity: wide ? 0.95 : 0.5,
-                          child: ScanReticle(
-                            size: reticleSize,
-                            color: AppColors.emerald,
+                        // Technical reticle.
+                        Positioned(
+                          right: wide ? 36 : -58,
+                          top: wide ? null : -42,
+                          bottom: wide ? 12 : null,
+                          child: Opacity(
+                            opacity: wide ? 0.95 : 0.5,
+                            child: ScanReticle(
+                              size: reticleSize,
+                              color: AppColors.emerald,
+                            ),
                           ),
                         ),
-                      ),
-                      // Glass sheen sweeping across the card.
-                      Positioned(
-                        left: -220 + (width + 440) * t,
-                        top: -120,
-                        child: Transform.rotate(
-                          angle: -0.32,
-                          child: Container(
-                            width: 150,
-                            height: 420,
+                        // Glass sheen sweeping across the card.
+                        Positioned(
+                          left: -220 + (width + 440) * t,
+                          top: -120,
+                          child: Transform.rotate(
+                            angle: -0.32,
+                            child: Container(
+                              width: 150,
+                              height: 420,
+                              decoration: BoxDecoration(
+                                gradient: LinearGradient(
+                                  begin: Alignment.topCenter,
+                                  end: Alignment.bottomCenter,
+                                  colors: [
+                                    Colors.white.withAlpha(0),
+                                    Colors.white.withAlpha(18),
+                                    Colors.white.withAlpha(0),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                        // Top hairline.
+                        Positioned(
+                          top: 0,
+                          left: 0,
+                          right: 0,
+                          height: 1,
+                          child: DecoratedBox(
                             decoration: BoxDecoration(
                               gradient: LinearGradient(
-                                begin: Alignment.topCenter,
-                                end: Alignment.bottomCenter,
                                 colors: [
-                                  Colors.white.withAlpha(0),
-                                  Colors.white.withAlpha(18),
-                                  Colors.white.withAlpha(0),
+                                  AppColors.lime.withAlpha(0),
+                                  AppColors.lime.withAlpha(120),
+                                  AppColors.emerald.withAlpha(0),
                                 ],
                               ),
                             ),
                           ),
                         ),
-                      ),
-                      // Top hairline.
-                      Positioned(
-                        top: 0,
-                        left: 0,
-                        right: 0,
-                        height: 1,
-                        child: DecoratedBox(
-                          decoration: BoxDecoration(
-                            gradient: LinearGradient(
-                              colors: [
-                                AppColors.lime.withAlpha(0),
-                                AppColors.lime.withAlpha(120),
-                                AppColors.emerald.withAlpha(0),
-                              ],
+                        Padding(
+                          padding: EdgeInsets.all(wide ? 32 : 22),
+                          child: ConstrainedBox(
+                            constraints: BoxConstraints(
+                              maxWidth: wide ? 660 : double.infinity,
                             ),
+                            child: texts,
                           ),
                         ),
-                      ),
-                      Padding(
-                        padding: EdgeInsets.all(wide ? 32 : 22),
-                        child: ConstrainedBox(
-                          constraints: BoxConstraints(
-                            maxWidth: wide ? 660 : double.infinity,
-                          ),
-                          child: texts,
-                        ),
-                      ),
-                    ],
-                  );
-                },
+                      ],
+                    );
+                  },
+                ),
               );
             },
           ),
@@ -1917,7 +2019,8 @@ class _DrawerItem extends StatelessWidget {
               borderRadius: BorderRadius.circular(13),
               border: selected
                   ? Border.all(
-                      color: AppColors.lime.withAlpha(AppColors.isDark ? 55 : 45),
+                      color:
+                          AppColors.lime.withAlpha(AppColors.isDark ? 55 : 45),
                     )
                   : null,
             ),
@@ -1933,8 +2036,7 @@ class _DrawerItem extends StatelessWidget {
                       fontSize: 13.5,
                       fontWeight:
                           selected ? FontWeight.w700 : FontWeight.w500,
-                      color:
-                          selected ? AppColors.textPrimary : color,
+                      color: selected ? AppColors.textPrimary : color,
                     ),
                   ),
                 ),

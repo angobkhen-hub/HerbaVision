@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:typed_data';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:http/http.dart' as http;
 
@@ -262,6 +263,30 @@ class ApiService {
       return jsonDecode(response.body);
     } else {
       throw Exception('Failed to save scan');
+    }
+  }
+
+  /// Full URL for a stored scan image, or null if the scan has none.
+  static String? scanImageUrl(String? path) =>
+      (path == null || path.isEmpty) ? null : '$baseUrl/uploads/$path';
+
+  /// Attaches the leaf photo to a scan that was already saved.
+  static Future<void> uploadScanImage({
+    required String token,
+    required int scanId,
+    required Uint8List bytes,
+  }) async {
+    final request = http.MultipartRequest(
+      'POST',
+      Uri.parse('$baseUrl/scans/$scanId/image'),
+    )
+      ..headers['Authorization'] = 'Bearer $token'
+      ..files.add(http.MultipartFile.fromBytes('image', bytes,
+          filename: 'scan.jpg'));
+
+    final streamed = await request.send();
+    if (streamed.statusCode != 200) {
+      throw Exception('Failed to upload scan image');
     }
   }
 

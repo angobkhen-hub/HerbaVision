@@ -8,7 +8,7 @@ import '../theme/app_animations.dart';
 import '../theme/app_colors.dart';
 import '../theme/herba_ui.dart';
 import 'dashboard_screen.dart';
-import 'login_screen.dart';
+import 'home_screen.dart';
 
 /// How long the animated splash stays up at minimum. This gives the opening
 /// animation time to breathe even when the saved session check is instant.
@@ -53,9 +53,20 @@ class _SplashScreenState extends State<SplashScreen> {
         if (stillChecking) {
           next = const _AnimatedSplash();
         } else if (authState.status == AuthStatus.loggedOut) {
-          next = const LoginScreen();
+          next = const HomeScreen();
         } else {
           next = const DashboardScreen();
+        }
+
+        // Login/Register are pushed on top of the home page, so close them
+        // once the user is signed in (or chose guest) and the dashboard
+        // takes over.
+        if (!stillChecking && authState.status != AuthStatus.loggedOut) {
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (mounted && Navigator.of(context).canPop()) {
+              Navigator.of(context).popUntil((route) => route.isFirst);
+            }
+          });
         }
 
         return AnimatedSwitcher(

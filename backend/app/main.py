@@ -2,6 +2,7 @@ from pathlib import Path
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
 from sqlalchemy import text
 
 from .database import Base, engine
@@ -9,6 +10,7 @@ from . import models  # noqa: F401  (registers users and scans tables)
 from . import leaf_item_model  # noqa: F401  (registers the leaf_items table)
 from . import saved_herb_model  # noqa: F401  (registers the saved_herbs table)
 from .routers import auth, scans, recognition, herbs
+from .routers.scans import UPLOAD_DIR
 
 Base.metadata.create_all(bind=engine)
 
@@ -47,6 +49,9 @@ app.include_router(auth.router)
 app.include_router(scans.router)
 app.include_router(recognition.router)
 app.include_router(herbs.router)
+
+# Serves saved scan photos at /uploads/<file name>.
+app.mount("/uploads", StaticFiles(directory=UPLOAD_DIR), name="uploads")
 
 
 @app.get("/")

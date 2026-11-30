@@ -42,6 +42,7 @@ class ScanOut(BaseModel):
     latin_name: str | None
     confidence: float
     saved_to_library: bool
+    image_path: str | None = None
     created_at: datetime
 
     class Config:

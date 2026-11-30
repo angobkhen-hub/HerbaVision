@@ -26,6 +26,7 @@ flutter:
 
   assets:
     - assets/logo/
+    - assets/herbs/
 
   fonts:
     - family: Sora

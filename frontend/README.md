@@ -16,6 +16,11 @@ For help getting started with Flutter development, view the
 [online documentation](https://docs.flutter.dev/), which offers tutorials,
 samples, guidance on mobile development, and a full API reference.
 
+thi is the download apk 
+cd C:\FlutterProjects\herbavision\frontend
+flutter build apk --release --dart-define=API_BASE_URL=http://192.168.1.18:8000
+
+
 This is the running code for the backend
 
 cd C:\FlutterProjects\herbavision\backend

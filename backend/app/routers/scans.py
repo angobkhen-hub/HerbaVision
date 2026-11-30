@@ -1,5 +1,10 @@
+import io
+import uuid
+from pathlib import Path
 from typing import List
-from fastapi import APIRouter, Depends
+
+from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
+from PIL import Image, UnidentifiedImageError
 from sqlalchemy.orm import Session
 from sqlalchemy import func
 
@@ -10,6 +15,12 @@ from ..deps import get_current_user
 from ..saved_herb_model import SavedHerb
 
 router = APIRouter(prefix="/scans", tags=["scans"])
+
+# Scan photos are saved in backend/uploads/ (this file is backend/app/routers/).
+UPLOAD_DIR = Path(__file__).resolve().parents[2] / "uploads"
+UPLOAD_DIR.mkdir(exist_ok=True)
+
+MAX_IMAGE_BYTES = 10 * 1024 * 1024  # 10 MB
 
 
 @router.post("/", response_model=ScanOut, status_code=201)
@@ -29,6 +40,41 @@ def create_scan(
     db.commit()
     db.refresh(new_scan)
     return new_scan
+
+
+@router.post("/{scan_id}/image", response_model=ScanOut)
+def upload_scan_image(
+    scan_id: int,
+    image: UploadFile = File(...),
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """Attach the leaf photo to a scan that was already saved."""
+    scan = (
+        db.query(Scan)
+        .filter(Scan.id == scan_id, Scan.user_id == current_user.id)
+        .first()
+    )
+    if scan is None:
+        raise HTTPException(status_code=404, detail="Scan not found.")
+
+    data = image.file.read(MAX_IMAGE_BYTES + 1)
+    if not data or len(data) > MAX_IMAGE_BYTES:
+        raise HTTPException(status_code=400, detail="Invalid image size.")
+
+    try:
+        img = Image.open(io.BytesIO(data)).convert("RGB")
+    except (UnidentifiedImageError, OSError):
+        raise HTTPException(status_code=400, detail="Could not read this image.")
+
+    img.thumbnail((800, 800))  # keeps files small
+    filename = f"{uuid.uuid4().hex}.jpg"
+    img.save(UPLOAD_DIR / filename, "JPEG", quality=85)
+
+    scan.image_path = filename
+    db.commit()
+    db.refresh(scan)
+    return scan
 
 
 @router.get("/", response_model=List[ScanOut])

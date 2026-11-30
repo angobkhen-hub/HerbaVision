@@ -46,8 +46,6 @@ class _UploadScreenState extends State<UploadScreen> {
   double? _pickSeconds; // time spent picking and shrinking the photo (testing)
   bool _loading = false;
   bool _notFound = false; // true after the backend says "plant not found"
-  String? _guessName; // best guess from the backend, if it sent one
-  int? _guessConfidence;
   String? _error;
 
   /// True when a camera can be offered: the Android/iOS apps, and phone
@@ -119,9 +117,9 @@ class _UploadScreenState extends State<UploadScreen> {
       final sw = Stopwatch()..start();
       final picked = await _picker.pickImage(
         source: source,
-        maxWidth: 1024,
-        maxHeight: 1024,
-        imageQuality: 80,
+        maxWidth: 1600,
+        maxHeight: 1600,
+        imageQuality: 90,
       );
       if (picked == null) return; // user cancelled
 
@@ -135,8 +133,6 @@ class _UploadScreenState extends State<UploadScreen> {
         _sizeKb = (bytes.lengthInBytes / 1024).round();
         _error = null;
         _notFound = false;
-        _guessName = null;
-        _guessConfidence = null;
       });
 
       await _identify();
@@ -151,8 +147,6 @@ class _UploadScreenState extends State<UploadScreen> {
     setState(() {
       _loading = true;
       _notFound = false;
-      _guessName = null;
-      _guessConfidence = null;
       _error = null;
     });
 
@@ -177,14 +171,12 @@ class _UploadScreenState extends State<UploadScreen> {
       // Send back the photo together with the result so the dashboard can
       // show it in the result dialog.
       Navigator.of(context).pop(UploadResult(scan, _imageBytes!));
-    } on PlantNotRecognizedException catch (e) {
+    } on PlantNotRecognizedException {
       if (!mounted) return;
       // No popup: the card on this screen switches to the "not found" view.
       setState(() {
         _loading = false;
         _notFound = true;
-        _guessName = e.guessName;
-        _guessConfidence = e.guessConfidence;
       });
     } catch (e) {
       if (!mounted) return;
@@ -331,12 +323,6 @@ class _UploadScreenState extends State<UploadScreen> {
 
   Widget _notFoundContent() {
     final amber = Colors.amber.shade700;
-    final guess = _guessName;
-    final guessText = guess == null
-        ? null
-        : (_guessConfidence != null
-            ? 'Closest guess: $guess ($_guessConfidence%)'
-            : 'Closest guess: $guess');
 
     return FadeSlideIn(
       child: Column(
@@ -366,24 +352,6 @@ class _UploadScreenState extends State<UploadScreen> {
             textAlign: TextAlign.center,
             style: TextStyle(fontSize: 15, color: AppColors.textMuted),
           ),
-          if (guessText != null) ...[
-            const SizedBox(height: 14),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-              decoration: BoxDecoration(
-                color: Colors.amber.withAlpha(38),
-                borderRadius: BorderRadius.circular(20),
-              ),
-              child: Text(
-                guessText,
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w600,
-                    color: AppColors.textPrimary),
-              ),
-            ),
-          ],
           const SizedBox(height: 20),
           Container(
             width: double.infinity,

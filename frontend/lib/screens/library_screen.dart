@@ -8,6 +8,19 @@ import '../services/api_service.dart';
 import '../services/auth_state.dart';
 
 // ---------------------------------------------------------------------------
+// Reference photos bundled in assets/herbs/, matched by Latin name.
+// ---------------------------------------------------------------------------
+
+const Map<String, String> _kHerbImages = {
+  'caladium bicolor': 'assets/herbs/caladium.jpg',
+  'dieffenbachia seguine': 'assets/herbs/dumb_cane.jpg',
+  'annona muricata': 'assets/herbs/rabana.jpg',
+  'blumea balsamifera': 'assets/herbs/sambong.jpg',
+  'hyptis capitata': 'assets/herbs/sawansawan.jpg',
+  'dracaena reflexa': 'assets/herbs/song_of_india.jpg',
+};
+
+// ---------------------------------------------------------------------------
 // Model: mirrors one row of the leaf_items table as returned by GET /herbs/
 // ---------------------------------------------------------------------------
 
@@ -42,6 +55,17 @@ class _Herb {
 
   /// Key used to match against the user's saved herbs.
   String get key => latinName.trim().toLowerCase();
+
+  /// Path of the bundled reference photo, or null if there isn't one.
+  /// Matches "Hyptis capitata Jacq." too, by checking the start of the name.
+  String? get imagePath {
+    final exact = _kHerbImages[key];
+    if (exact != null) return exact;
+    for (final e in _kHerbImages.entries) {
+      if (key.startsWith(e.key)) return e.value;
+    }
+    return null;
+  }
 
   factory _Herb.fromJson(Map<String, dynamic> j) {
     String s(String k) => ((j[k] as String?) ?? '').trim();
@@ -100,8 +124,8 @@ class LibraryScreen extends StatefulWidget {
 }
 
 class _LibraryScreenState extends State<LibraryScreen> {
- static const String _all = 'All';
- static const String _savedFilter = 'Saved';
+  static const String _all = 'All';
+  static const String _savedFilter = 'Saved';
 
   final TextEditingController _searchController = TextEditingController();
 
@@ -521,8 +545,8 @@ class _LibraryScreenState extends State<LibraryScreen> {
         padding: EdgeInsets.fromLTRB(20, 4, 20, 28),
         physics: AlwaysScrollableScrollPhysics(),
         gridDelegate: SliverGridDelegateWithMaxCrossAxisExtent(
-          maxCrossAxisExtent: 380,
-          mainAxisExtent: 214,
+          maxCrossAxisExtent: 520,
+          mainAxisExtent: 170,
           crossAxisSpacing: 16,
           mainAxisSpacing: 16,
         ),
@@ -576,6 +600,57 @@ class _CategoryChip extends StatelessWidget {
   }
 }
 
+/// The leaf photo for a herb. Fills its frame completely (no empty bars).
+/// Falls back to the category icon when there is no photo.
+class _HerbPhoto extends StatelessWidget {
+  final _Herb herb;
+  final double? height;
+  final double? width;
+  final double radius;
+
+  const _HerbPhoto({
+    required this.herb,
+    this.height,
+    this.width,
+    this.radius = 14,
+  });
+
+  Widget _fallback() {
+    return Container(
+      color: herb.isHerbal
+          ? AppColors.brand.withAlpha(AppColors.isDark ? 26 : 18)
+          : AppColors.bgWarning,
+      alignment: Alignment.center,
+      child: Icon(
+        herb.isHerbal ? Icons.eco : Icons.local_florist_outlined,
+        size: 36,
+        color: herb.isHerbal ? AppColors.textAccent : AppColors.textWarning,
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final path = herb.imagePath;
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(radius),
+      child: SizedBox(
+        height: height,
+        width: width ?? double.infinity,
+        child: path == null
+            ? _fallback()
+            : Image.asset(
+                path,
+                fit: BoxFit.cover, // fills the whole frame, no empty bars
+                alignment: Alignment.center,
+                cacheWidth: 700,
+                errorBuilder: (_, __, ___) => _fallback(),
+              ),
+      ),
+    );
+  }
+}
+
 class _HerbCard extends StatelessWidget {
   final _Herb herb;
   final bool saved;
@@ -598,7 +673,7 @@ class _HerbCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(20),
         onTap: onTap,
         child: Container(
-          padding: EdgeInsets.fromLTRB(16, 14, 6, 14),
+          padding: EdgeInsets.all(10),
           decoration: BoxDecoration(
             gradient: AppColors.glassGradient,
             borderRadius: BorderRadius.circular(20),
@@ -615,112 +690,98 @@ class _HerbCard extends StatelessWidget {
                   offset: Offset(0, 10)),
             ],
           ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Container(
-                    width: 42,
-                    height: 42,
-                    decoration: BoxDecoration(
-                      color: herb.isHerbal
-                          ? AppColors.brand.withAlpha(AppColors.isDark ? 26 : 18)
-                          : AppColors.bgWarning,
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(
-                        color: herb.isHerbal
-                            ? AppColors.brand.withAlpha(60)
-                            : AppColors.textWarning.withAlpha(60),
-                      ),
-                    ),
-                    child: Icon(
-                      herb.isHerbal ? Icons.eco : Icons.local_florist_outlined,
-                      size: 22,
-                      color: herb.isHerbal
-                          ? AppColors.textAccent
-                          : AppColors.textWarning,
-                    ),
-                  ),
-                  SizedBox(width: 12),
-                  Expanded(
-                    child: Padding(
-                      padding: EdgeInsets.only(top: 1),
-                      child: Column(
+              // Square photo, fills its frame completely.
+              _HerbPhoto(herb: herb, width: 130, radius: 14),
+              SizedBox(width: 12),
+              Expanded(
+                child: Padding(
+                  padding: EdgeInsets.symmetric(vertical: 2),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(
-                            herb.commonName,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              fontFamily: 'Sora',
-                              fontSize: 16,
-                              fontWeight: FontWeight.w700,
-                              letterSpacing: -0.3,
-                              color: AppColors.textPrimary,
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  herb.commonName,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontFamily: 'Sora',
+                                    fontSize: 16,
+                                    fontWeight: FontWeight.w700,
+                                    letterSpacing: -0.3,
+                                    color: AppColors.textPrimary,
+                                  ),
+                                ),
+                                if (herb.latinName.isNotEmpty)
+                                  Text(
+                                    herb.latinName,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(
+                                      fontSize: 12.5,
+                                      fontStyle: FontStyle.italic,
+                                      color: AppColors.textSecondary,
+                                    ),
+                                  ),
+                              ],
                             ),
                           ),
-                          if (herb.latinName.isNotEmpty)
-                            Text(
-                              herb.latinName,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                fontSize: 13,
-                                fontStyle: FontStyle.italic,
-                                color: AppColors.textSecondary,
+                          InkWell(
+                            customBorder: CircleBorder(),
+                            onTap: onToggleSaved,
+                            child: Padding(
+                              padding: EdgeInsets.all(4),
+                              child: Icon(
+                                saved ? Icons.bookmark : Icons.bookmark_border,
+                                size: 22,
+                                color: saved
+                                    ? AppColors.lime
+                                    : AppColors.textMuted,
                               ),
                             ),
+                          ),
                         ],
                       ),
-                    ),
-                  ),
-                  IconButton(
-                    tooltip: saved ? 'Remove from saved' : 'Save herb',
-                    visualDensity: VisualDensity.compact,
-                    onPressed: onToggleSaved,
-                    icon: Icon(
-                      saved ? Icons.bookmark : Icons.bookmark_border,
-                      color: saved ? AppColors.lime : AppColors.textMuted,
-                    ),
-                  ),
-                ],
-              ),
-              SizedBox(height: 10),
-              Padding(
-                padding: EdgeInsets.only(right: 10),
-                child: Text(
-                  herb.description,
-                  maxLines: 3,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: 13,
-                    height: 1.4,
-                    color: AppColors.textSecondary,
+                      SizedBox(height: 6),
+                      Text(
+                        herb.description,
+                        maxLines: 3,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 12.5,
+                          height: 1.4,
+                          color: AppColors.textSecondary,
+                        ),
+                      ),
+                      Spacer(),
+                      Row(
+                        children: [
+                          _CategoryChip(herb: herb),
+                          Spacer(),
+                          Text(
+                            'View details',
+                            style: TextStyle(
+                              fontFamily: 'JetBrainsMono',
+                              fontSize: 10,
+                              letterSpacing: 1.0,
+                              fontWeight: FontWeight.w600,
+                              color: AppColors.textAccent,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
                   ),
                 ),
-              ),
-              Spacer(),
-              Row(
-                children: [
-                  _CategoryChip(herb: herb),
-                  Spacer(),
-                  Padding(
-                    padding: EdgeInsets.only(right: 10),
-                    child: Text(
-                      'View details',
-                      style: TextStyle(
-                        fontFamily: 'JetBrainsMono',
-                        fontSize: 10,
-                        letterSpacing: 1.0,
-                        fontWeight: FontWeight.w600,
-                        color: AppColors.textAccent,
-                      ),
-                    ),
-                  ),
-                ],
               ),
             ],
           ),
@@ -813,6 +874,13 @@ class _DetailSheet extends StatelessWidget {
               ),
             ),
             SizedBox(height: 18),
+            if (herb.imagePath != null) ...[
+              AspectRatio(
+                aspectRatio: 4 / 3,
+                child: _HerbPhoto(herb: herb, radius: 18),
+              ),
+              SizedBox(height: 18),
+            ],
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [

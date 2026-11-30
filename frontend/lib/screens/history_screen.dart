@@ -70,6 +70,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
       latinName: (s['latin_name'] as String?) ?? '',
       confidence: (s['confidence'] as num).round(),
       scannedAt: created == null ? null : DateTime.parse(created).toLocal(),
+      imageUrl: ApiService.scanImageUrl(s['image_path'] as String?),
     );
   }
 
@@ -686,6 +687,20 @@ class _ScanInfoSheetState extends State<_ScanInfoSheet> {
               ),
             ),
             const SizedBox(height: 18),
+            // The photo that was scanned (hidden if the scan has none).
+            if (scan.imageUrl != null) ...[
+              ClipRRect(
+                borderRadius: BorderRadius.circular(16),
+                child: Image.network(
+                  scan.imageUrl!,
+                  height: 220,
+                  width: double.infinity,
+                  fit: BoxFit.cover,
+                  errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+                ),
+              ),
+              const SizedBox(height: 16),
+            ],
             Text(
               scan.name,
               style: TextStyle(

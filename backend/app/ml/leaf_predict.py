@@ -30,14 +30,14 @@ STATS_PATH = os.path.join(_HERE, "leaf_stats.pt")
 
 # A result counts as "in the dataset" only if ALL checks pass.
 # Tune with:  python leaf_predict.py --folder <photos of leaves NOT in the dataset>
-MIN_CONFIDENCE = 0.55   # top guess must be at least this sure (was 0.80 - too strict for real-world photos)
-MIN_MARGIN = 0.20       # top guess must beat the 2nd guess by at least this much (was 0.30)
+MIN_CONFIDENCE = 0.70   # top guess must be at least this sure
+MIN_MARGIN = 0.35       # top guess must beat the 2nd guess by at least this much # top guess must beat the 2nd guess by at least this much (was 0.30)
 DISTANCE_SCALE = 1.0    # multiplies the distance limit saved in leaf_stats.pt (lower = stricter)
 
 NOT_IN_DATASET_MESSAGE = (
     "This leaf is not in the dataset, or the photo is unclear. "
     "Try again with a clear photo of a single leaf."
-)
+)   
 
 # Friendly names shown to users. Keys must match the folder names used in training.
 COMMON_NAMES = {

@@ -25,6 +25,7 @@ class Scan(Base):
     latin_name = Column(String(150), nullable=True)
     confidence = Column(Float, nullable=False)
     saved_to_library = Column(Integer, default=0)
+    image_path = Column(String(255), nullable=True)  # file name inside backend/uploads/
     created_at = Column(DateTime(timezone=True), server_default=func.now())
 
     owner = relationship("User", back_populates="scans")

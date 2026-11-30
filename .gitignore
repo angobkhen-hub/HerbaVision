@@ -19,3 +19,4 @@ frontend/.dart_tool/
 # Local runtime artifacts
 backend/*.db
 backend/last_upload.jpg
+backend/uploads/
