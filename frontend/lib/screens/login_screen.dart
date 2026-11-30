@@ -153,7 +153,10 @@ const Duration _kSuccessHold = Duration(seconds: 2);
 const double _kWideBreakpoint = 900;
 
 class LoginScreen extends StatefulWidget {
-  const LoginScreen({super.key});
+  /// Opens with the card already switched to "Create account".
+  final bool startInRegister;
+
+  const LoginScreen({super.key, this.startInRegister = false});
 
   @override
   State<LoginScreen> createState() => _LoginScreenState();
@@ -168,7 +171,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
   // The login card swaps between "Log in" and "Create account" in place, so
   // tapping Sign up animates the form instead of opening another page.
-  bool _showRegister = false;
+  late bool _showRegister = widget.startInRegister;
   final _registerFormKey = GlobalKey<FormState>();
   final _nameController = TextEditingController();
   final _registerEmailController = TextEditingController();
@@ -268,6 +271,7 @@ class _LoginScreenState extends State<LoginScreen> {
       });
       await Future.delayed(_kSuccessHold);
       authState.completeLogin();
+      _closeIfPushed();
       return;
     }
 
@@ -352,6 +356,7 @@ class _LoginScreenState extends State<LoginScreen> {
           behavior: SnackBarBehavior.floating,
         ),
       );
+      _closeIfPushed();
       return;
     }
 
@@ -361,6 +366,14 @@ class _LoginScreenState extends State<LoginScreen> {
       _registerSlow = false;
       _registerError = result;
     });
+  }
+
+  /// When this screen was pushed on top of another one (for example from the
+  /// guest dashboard), go back to the root so the dashboard shows the new user.
+  void _closeIfPushed() {
+    if (!mounted) return;
+    final navigator = Navigator.of(context);
+    if (navigator.canPop()) navigator.popUntil((route) => route.isFirst);
   }
 
   void _continueAsGuest() {
@@ -1407,7 +1420,28 @@ class _LoginScreenState extends State<LoginScreen> {
     return LayoutBuilder(
       builder: (context, constraints) {
         final isWide = constraints.maxWidth >= _kWideBreakpoint;
-        return isWide ? _buildWeb() : _buildMobile();
+        final page = isWide ? _buildWeb() : _buildMobile();
+        if (!Navigator.of(context).canPop()) return page;
+        // Pushed from another screen: add a way back.
+        return Stack(
+          children: [
+            page,
+            SafeArea(
+              child: Padding(
+                padding: const EdgeInsets.all(8),
+                child: Material(
+                  type: MaterialType.transparency,
+                  child: IconButton(
+                    tooltip: 'Back',
+                    color: Colors.white,
+                    icon: const Icon(Icons.arrow_back),
+                    onPressed: () => Navigator.of(context).maybePop(),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        );
       },
     );
   }

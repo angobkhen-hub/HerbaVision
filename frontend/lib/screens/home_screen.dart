@@ -5,7 +5,6 @@ import '../theme/app_colors.dart';
 import '../theme/app_animations.dart';
 import '../theme/herba_ui.dart';
 import 'login_screen.dart';
-import 'register_screen.dart';
 
 const double _kWide = 900;
 
@@ -16,9 +15,9 @@ class HomeScreen extends StatelessWidget {
       .push(MaterialPageRoute(builder: (_) => const LoginScreen()));
 
   void _goRegister(BuildContext context) => Navigator.of(context)
-      .push(MaterialPageRoute(builder: (_) => const RegisterScreen()));
+      .push(MaterialPageRoute(
+          builder: (_) => const LoginScreen(startInRegister: true)));
 
-  // NOTE: change this to whatever your login screen calls for guest mode.
   void _goGuest(BuildContext context) =>
       context.read<AuthState>().continueAsGuest();
 
@@ -48,7 +47,7 @@ class HomeScreen extends StatelessWidget {
                         SizedBox(height: wide ? 80 : 50),
                         _choice(context, wide),
                         const SizedBox(height: 40),
-                        Center( 
+                        Center(
                           child: Text(
                             'For general information only. Not medical advice.',
                             style: TextStyle(
@@ -67,12 +66,11 @@ class HomeScreen extends StatelessWidget {
     );
   }
 
-  // ---- top bar ------------------------------------------------------------
   Widget _topBar(BuildContext context) {
     return Row(
       children: [
-        HerbaLogo(size: 36),
-        const SizedBox(width: 12),
+        HerbaLogo(size: 52),
+        const SizedBox(width: 14),
         Text(
           'HerbaVision',
           style: TextStyle(
@@ -92,7 +90,6 @@ class HomeScreen extends StatelessWidget {
     );
   }
 
-  // ---- hero ---------------------------------------------------------------
   Widget _hero(BuildContext context, bool wide) {
     final texts = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -118,12 +115,15 @@ class HomeScreen extends StatelessWidget {
         ),
         const SizedBox(height: 16),
         ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 520),
+          constraints: const BoxConstraints(maxWidth: 520), 
           child: Text(
             'Upload a photo of a leaf and HerbaVision tells you what it is, '
             'whether it is herbal, and what it is traditionally used for.',
             style: TextStyle(
-                fontSize: 16, height: 1.55, color: AppColors.textSecondary),
+              fontSize: 16,
+              height: 1.55,
+              color: AppColors.textSecondary,
+            ),
           ),
         ),
         const SizedBox(height: 28),
@@ -139,8 +139,10 @@ class HomeScreen extends StatelessWidget {
             OutlinedButton(
               onPressed: () => _goGuest(context),
               style: OutlinedButton.styleFrom(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 22, vertical: 18),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 22,
+                  vertical: 18,
+                ),
               ),
               child: const Text('Continue as guest'),
             ),
@@ -150,7 +152,10 @@ class HomeScreen extends StatelessWidget {
     );
 
     final visual = Center(
-      child: ScanReticle(size: wide ? 320 : 220, color: AppColors.emerald),
+      child: ScanReticle(
+        size: wide ? 320 : 220,
+        color: AppColors.emerald,
+      ),
     );
 
     return FadeSlideIn(
@@ -164,12 +169,15 @@ class HomeScreen extends StatelessWidget {
             )
           : Column(
               crossAxisAlignment: CrossAxisAlignment.start,
-              children: [texts, const SizedBox(height: 30), visual],
+              children: [
+                texts,
+                const SizedBox(height: 30),
+                visual,
+              ],
             ),
     );
   }
 
-  // ---- guest vs account ---------------------------------------------------
   Widget _choice(BuildContext context, bool wide) {
     final guest = _ChoiceCard(
       icon: Icons.person_outline_rounded,
@@ -233,12 +241,23 @@ class HomeScreen extends StatelessWidget {
     );
   }
 
-  // ---- how it works -------------------------------------------------------
   Widget _steps(bool wide) {
     const steps = [
-      _Step('01', 'Upload', 'Choose a clear photo of a single leaf.'),
-      _Step('02', 'Analyze', 'The vision core compares it with known species.'),
-      _Step('03', 'Learn', 'See the name, confidence and plant information.'),
+      _Step(
+        '01',
+        'Upload',
+        'Choose a clear photo of a single leaf.',
+      ),
+      _Step(
+        '02',
+        'Analyze',
+        'The vision core compares it with known species.',
+      ),
+      _Step(
+        '03',
+        'Learn',
+        'See the name, confidence and plant information.',
+      ),
     ];
 
     return Column(
@@ -260,7 +279,9 @@ class HomeScreen extends StatelessWidget {
                 children: [
                   for (final s in steps)
                     Padding(
-                        padding: const EdgeInsets.only(bottom: 14), child: s),
+                      padding: const EdgeInsets.only(bottom: 14),
+                      child: s,
+                    ),
                 ],
               ),
       ],
@@ -297,6 +318,7 @@ class HomeScreen extends StatelessWidget {
 class _Perk {
   final String text;
   final bool included;
+
   const _Perk(this.text, this.included);
 }
 
@@ -335,8 +357,9 @@ class _ChoiceCard extends StatelessWidget {
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(22),
         border: Border.all(
-            color: color.withAlpha(badge != null ? 120 : 50),
-            width: badge != null ? 1.4 : 1),
+          color: color.withAlpha(badge != null ? 120 : 50),
+          width: badge != null ? 1.4 : 1,
+        ),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -350,10 +373,15 @@ class _ChoiceCard extends StatelessWidget {
                   color: color.withAlpha(28),
                   borderRadius: BorderRadius.circular(12),
                 ),
-                child: Icon(icon, color: color, size: 22),
+                child: Icon(
+                  icon,
+                  color: color,
+                  size: 22,
+                ),
               ),
               const Spacer(),
-              if (badge != null) HerbaPill(badge!, color: color),
+              if (badge != null)
+                HerbaPill(badge!, color: color),
             ],
           ),
           const SizedBox(height: 16),
@@ -367,8 +395,13 @@ class _ChoiceCard extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 4),
-          Text(subtitle,
-              style: TextStyle(fontSize: 13.5, color: AppColors.textSecondary)),
+          Text(
+            subtitle,
+            style: TextStyle(
+              fontSize: 13.5,
+              color: AppColors.textSecondary,
+            ),
+          ),
           const SizedBox(height: 16),
           for (final p in perks)
             Padding(
@@ -381,7 +414,9 @@ class _ChoiceCard extends StatelessWidget {
                         ? Icons.check_circle_rounded
                         : Icons.remove_circle_outline_rounded,
                     size: 18,
-                    color: p.included ? color : AppColors.textMuted,
+                    color: p.included
+                        ? color
+                        : AppColors.textMuted,
                   ),
                   const SizedBox(width: 10),
                   Expanded(
@@ -403,15 +438,23 @@ class _ChoiceCard extends StatelessWidget {
           SizedBox(
             width: double.infinity,
             child: outlined
-                ? OutlinedButton(onPressed: onPressed, child: Text(buttonLabel))
-                : ElevatedButton(onPressed: onPressed, child: Text(buttonLabel)),
+                ? OutlinedButton(
+                    onPressed: onPressed,
+                    child: Text(buttonLabel),
+                  )
+                : ElevatedButton(
+                    onPressed: onPressed,
+                    child: Text(buttonLabel),
+                  ),
           ),
           if (secondaryLabel != null) ...[
             const SizedBox(height: 6),
             SizedBox(
               width: double.infinity,
               child: TextButton(
-                  onPressed: onSecondary, child: Text(secondaryLabel!)),
+                onPressed: onSecondary,
+                child: Text(secondaryLabel!),
+              ),
             ),
           ],
         ],
@@ -424,6 +467,7 @@ class _Step extends StatelessWidget {
   final String number;
   final String title;
   final String text;
+
   const _Step(this.number, this.title, this.text);
 
   @override
@@ -458,7 +502,10 @@ class _Step extends StatelessWidget {
               Text(
                 text,
                 style: TextStyle(
-                    fontSize: 13.5, height: 1.5, color: AppColors.textSecondary),
+                  fontSize: 13.5,
+                  height: 1.5,
+                  color: AppColors.textSecondary,
+                ),
               ),
             ],
           ),
