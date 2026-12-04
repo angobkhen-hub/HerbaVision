@@ -34,6 +34,9 @@ class _Herb {
   final String description;
   final String benefits;
   final String traditionalUses;
+  final String healthProblems; // health problems it is used for
+  final String howToUse; // how to prepare and use it
+  final String whereUsed; // where / how it can be used
   final String risks;
   final String precautions;
 
@@ -47,6 +50,9 @@ class _Herb {
     required this.description,
     required this.benefits,
     required this.traditionalUses,
+    required this.healthProblems,
+    required this.howToUse,
+    required this.whereUsed,
     required this.risks,
     required this.precautions,
   });
@@ -102,6 +108,9 @@ class _Herb {
       description: s('description'),
       benefits: s('benefits'),
       traditionalUses: s('traditional_uses'),
+      healthProblems: s('health_problems'),
+      howToUse: s('how_to_use'),
+      whereUsed: s('where_used'),
       risks: s('risks'),
       precautions: s('precautions'),
     );
@@ -955,13 +964,23 @@ class _DetailSheet extends StatelessWidget {
             _section('Benefits', herb.benefits, Icons.favorite_border),
             _section('Traditional uses', herb.traditionalUses,
                 Icons.history_edu_outlined),
+            // Herbal plants only: what it is used for, how to use it, where.
+            if (herb.isHerbal) ...[
+              _section('Health problems it is used for', herb.healthProblems,
+                  Icons.healing_outlined),
+              _section('How to use it', herb.howToUse,
+                  Icons.local_drink_outlined),
+              _section('Where it can be used', herb.whereUsed,
+                  Icons.medical_services_outlined),
+            ],
             _section('Risks', herb.risks, Icons.warning_amber_rounded,
                 tint: AppColors.textWarning, tintBg: AppColors.bgWarning),
             _section('Precautions', herb.precautions, Icons.shield_outlined,
                 tint: AppColors.textWarning, tintBg: AppColors.bgWarning),
             SizedBox(height: 18),
             Text(
-              'For general information only. This is not medical advice.',
+              'For general information only. This is not medical advice. Ask a '
+              'health professional before using any herbal preparation.',
               style: TextStyle(fontSize: 12, color: AppColors.textMuted),
             ),
           ],

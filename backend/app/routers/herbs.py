@@ -48,6 +48,10 @@ def _to_dict(item: LeafItem) -> dict:
         "traditional_uses": item.traditional_uses,
         "risks": item.risks,
         "precautions": item.precautions,
+        # New: what it is used for, how to use it, and where it can be used.
+        "health_problems": item.health_problems,
+        "how_to_use": item.how_to_use,
+        "where_used": item.where_used,
     }
 
 

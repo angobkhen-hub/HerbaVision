@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import '../services/auth_state.dart';
+import '../services/password_security.dart';
 import '../theme/app_animations.dart';
 import '../theme/herba_ui.dart';
 
@@ -388,6 +389,9 @@ class _LoginScreenState extends State<LoginScreen> {
     return null;
   }
 
+  /// Login only checks that a password was typed (and the old 6-char minimum),
+  /// so existing users with older passwords can still log in. The stricter
+  /// PasswordPolicy is applied only when creating an account.
   String? _validatePassword(String? value) {
     if (value == null || value.isEmpty) return 'Enter your password';
     if (value.length < 6) return 'Password must be at least 6 characters';
@@ -902,16 +906,20 @@ class _LoginScreenState extends State<LoginScreen> {
                         _obscureRegisterPassword = !_obscureRegisterPassword),
                   ),
                 ),
-                onChanged: (_) => _clearRegisterError(),
-                validator: (value) {
-                  if (value == null || value.isEmpty) {
-                    return 'Enter a password';
-                  }
-                  if (value.length < 6) {
-                    return 'Password must be at least 6 characters';
-                  }
-                  return null;
+                onChanged: (_) {
+                  _clearRegisterError();
+                  setState(() {}); // refreshes the strength meter
                 },
+                // Strong-password rules apply only when creating an account.
+                validator: (value) => PasswordPolicy.validator(
+                  value,
+                  email: _registerEmailController.text,
+                ),
+              ),
+              PasswordStrengthMeter(
+                password: _registerPasswordController.text,
+                email: _registerEmailController.text,
+                textColor: skin.muted,
               ),
               const SizedBox(height: 16),
               TextFormField(

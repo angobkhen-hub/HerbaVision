@@ -18,7 +18,7 @@ samples, guidance on mobile development, and a full API reference.
 
 thi is the download apk 
 cd C:\FlutterProjects\herbavision\frontend
-flutter build apk --release --dart-define=API_BASE_URL=http://192.168.1.18:8000
+flutter build apk --release --dart-define=API_BASE_URL=http://172.26.109.177:8000
 
 
 This is the running code for the backend
@@ -29,4 +29,4 @@ venv\Scripts\python.exe -m uvicorn app.main:app --reload --host 0.0.0.0 --port 8
 this is the running code for the frontend
 
 cd C:\FlutterProjects\herbavision\frontend
-flutter run -d chrome
+flutter run -d chrome --release

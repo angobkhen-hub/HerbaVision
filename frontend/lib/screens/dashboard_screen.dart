@@ -12,6 +12,7 @@ import '../widgets/scan_row.dart';
 import '../widgets/weekly_chart.dart';
 import '../services/auth_state.dart';
 import '../services/api_service.dart';
+import '../services/settings_state.dart';
 import 'upload_screen.dart';
 import 'library_screen.dart';
 import 'history_screen.dart';
@@ -194,22 +195,32 @@ class _DashboardScreenState extends State<DashboardScreen> {
     final result = upload.scan;
 
     final authState = context.read<AuthState>();
+    final settings = context.read<SettingsState>();
     String? note;
 
     if (authState.isLoggedIn && authState.token != null) {
+      final token = authState.token!;
+
+      // Auto-save only when the toggle is on and the match is confident enough.
+      final autoSave = settings.autoSave &&
+          result.confidence >= SettingsState.autoSaveThreshold &&
+          result.latinName.trim().isNotEmpty;
+
+      var scanSaved = false;
       try {
         final created = await ApiService.createScan(
-          token: authState.token!,
+          token: token,
           plantName: result.name,
           latinName: result.latinName,
           confidence: result.confidence.toDouble(),
+          savedToLibrary: autoSave,
         );
-        note = 'Saved to your scan history.';
+        scanSaved = true;
 
         // Attach the leaf photo. If this fails, the scan is still saved.
         try {
           await ApiService.uploadScanImage(
-            token: authState.token!,
+            token: token,
             scanId: created['id'] as int,
             bytes: upload.imageBytes,
           );
@@ -217,6 +228,22 @@ class _DashboardScreenState extends State<DashboardScreen> {
       } catch (_) {
         note = "Identified, but the scan couldn't be saved. Please try again.";
       }
+
+      if (scanSaved) {
+        note = 'Saved to your scan history.';
+        if (autoSave) {
+          final status = await _addToLibrary(token, result.latinName);
+          if (status == 'added') {
+            note = 'Saved to your scan history and added to your library.';
+          } else if (status == 'already') {
+            note = 'Saved to your scan history. Already in your library.';
+          } else {
+            note = "Saved to your scan history, but it couldn't be added "
+                'to your library.';
+          }
+        }
+      }
+
       if (!mounted) return;
       // Re-fetch from the DB so totals, species count, etc. stay accurate.
       await _loadData(authState);
@@ -226,6 +253,28 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
     if (!mounted) return;
     await _showResultDialog(result, note, upload.imageBytes);
+  }
+
+  /// Adds a herb to the user's library unless it is already there.
+  /// Returns 'added', 'already' or 'failed'.
+  Future<String> _addToLibrary(String token, String latinName) async {
+    try {
+      final key = latinName.trim().toLowerCase();
+      final saved = await ApiService.getSavedHerbs(token);
+      final already = saved.any((h) =>
+          h is Map &&
+          ((h['latin_name'] as String?) ?? '').trim().toLowerCase() == key);
+      if (already) return 'already';
+
+      await ApiService.setHerbSaved(
+        token: token,
+        latinName: latinName,
+        saved: true,
+      );
+      return 'added';
+    } catch (_) {
+      return 'failed';
+    }
   }
 
   Future<void> _showResultDialog(
@@ -492,12 +541,36 @@ class _DashboardScreenState extends State<DashboardScreen> {
               section('Traditional uses', info?['traditional_uses'] as String?,
                   Icons.menu_book_outlined, AppColors.accentPurple,
                   big: wide),
+              section('Health problems it is used for',
+                  info?['health_problems'] as String?,
+                  Icons.healing_outlined, AppColors.accentBlue,
+                  big: wide),
+              section('How to use it', info?['how_to_use'] as String?,
+                  Icons.local_drink_outlined, AppColors.brand,
+                  big: wide),
+              section('Where it can be used', info?['where_used'] as String?,
+                  Icons.medical_services_outlined, AppColors.accentPurple,
+                  big: wide),
               section('Risks', info?['risks'] as String?,
                   Icons.warning_amber_rounded, AppColors.accentAmber,
                   big: wide),
               section('Precautions', info?['precautions'] as String?,
                   Icons.shield_outlined, AppColors.accentAmber,
                   big: wide),
+              if (info != null) ...[
+                SizedBox(height: 14),
+                Text(
+                  'General information only, not medical advice. Ask a health '
+                  'professional before using any herbal preparation, '
+                  'especially if you are pregnant, breastfeeding, taking '
+                  'medicine, or treating a child.',
+                  style: TextStyle(
+                    fontSize: 12,
+                    height: 1.4,
+                    color: AppColors.textMuted,
+                  ),
+                ),
+              ],
             ],
           );
         }
